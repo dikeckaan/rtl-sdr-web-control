@@ -14,10 +14,23 @@ function h(tag, props, ...kids) {
   return el;
 }
 const $ = id => document.getElementById(id);
-const fmtTime = ts => new Date(ts * 1000).toLocaleTimeString("tr-TR");
-const fmtDate = ts => new Date(ts * 1000).toLocaleString("tr-TR", {weekday: "short", hour: "2-digit", minute: "2-digit"});
-const fmtMHz = f => Number(f).toLocaleString("tr-TR", {minimumFractionDigits: 3, maximumFractionDigits: 5});
-const num = (v, digits) => Number(v).toLocaleString("tr-TR", {maximumFractionDigits: digits == null ? 3 : digits, useGrouping: false});
+
+// --- dil --------------------------------------------------------------------
+// Kaynak dil Turkce; sozluk (Turkce metin -> ceviri) sunucudan gelir. Kullanici
+// secmediyse sunucu tarayicinin dilini kullanir.
+let DICT = {}, LANG = "tr", LANGS = [];
+const urlLang = new URLSearchParams(location.search).get("lang") || "";  // paylasilabilir: ?lang=de
+const chosenLang = () => { try { return urlLang || localStorage.getItem("lang") || ""; } catch (e) { return urlLang; } };
+const t = (s, vars) => {
+  const out = DICT[s] || s;
+  return vars ? out.replace(/\{(\w+)\}/g, (m, k) => k in vars ? vars[k] : m) : out;
+};
+const N = s => s;  // sonradan t() ile cevrilecek metni isaretler
+
+const fmtTime = ts => new Date(ts * 1000).toLocaleTimeString(LANG);
+const fmtDate = ts => new Date(ts * 1000).toLocaleString(LANG, {weekday: "short", hour: "2-digit", minute: "2-digit"});
+const fmtMHz = f => Number(f).toLocaleString(LANG, {minimumFractionDigits: 3, maximumFractionDigits: 5});
+const num = (v, digits) => Number(v).toLocaleString(LANG, {maximumFractionDigits: digits == null ? 3 : digits, useGrouping: false});
 
 let catalog = [], state = null, seq = 0, viewKey = "", cardKey = "", railKey = "", audioKey = "";
 let events = [], map = null, markers = {};
@@ -49,35 +62,35 @@ function xf(x) {
   return 2200;
 }
 const BANDS = [
-  {label: "FM yayın", lo: 87.5, hi: 108, svc: "yayin", go: {id: "radio", params: {freq: 93.3, demod: "wbfm"}}, tip: "FM radyo dinle"},
-  {label: "Hava bandı", lo: 118, hi: 137, svc: "hava", go: {id: "scanner", preset: "İstanbul hava bandı"}, tip: "Kule ve yaklaşma konuşmalarını tara"},
-  {label: "Meteor", lo: 137, hi: 138, svc: "uydu", go: {id: "satdump"}, tip: "Hava uydusu görüntüsü indir (SatDump)"},
-  {label: "2 m", lo: 144, hi: 146, svc: "amator", go: {id: "scanner", preset: "Amatör 2 m"}, tip: "Amatör telsiz 2 metre bandını tara"},
-  {label: "Deniz", lo: 156, hi: 162.05, svc: "deniz", go: {id: "scanner", preset: "Deniz VHF"}, tip: "Deniz telsiz kanallarını tara"},
-  {label: "Sonda", lo: 400, hi: 406, svc: "uydu", go: {id: "radiosonde"}, tip: "Meteoroloji balonlarını izle"},
-  {label: "70 cm", lo: 430, hi: 440, svc: "amator", go: {id: "radio", params: {freq: 433.5, demod: "fm"}}, tip: "Amatör telsiz 70 cm"},
-  {label: "PMR", lo: 446, hi: 446.2, svc: "amator", go: {id: "scanner", preset: "PMR446 (16 kanal)"}, tip: "El telsizi kanallarını tara"},
-  {label: "GSM 900", lo: 925, hi: 960, svc: "mobil", go: {id: "gsm", params: {band: "GSM900"}}, tip: "Çevredeki baz istasyonlarını listele"},
-  {label: "DCS 1800", lo: 1805, hi: 1880, svc: "mobil", go: {id: "gsm", params: {band: "DCS1800"}}, tip: "Çevredeki baz istasyonlarını listele"},
+  {label: N("FM yayın"), lo: 87.5, hi: 108, svc: "yayin", go: {id: "radio", params: {freq: 93.3, demod: "wbfm"}}, tip: N("FM radyo dinle")},
+  {label: N("Hava bandı"), lo: 118, hi: 137, svc: "hava", go: {id: "scanner", preset: "airband"}, tip: N("Kule ve yaklaşma konuşmalarını tara")},
+  {label: "Meteor", lo: 137, hi: 138, svc: "uydu", go: {id: "satdump"}, tip: N("Hava uydusu görüntüsü indir (SatDump)")},
+  {label: "2 m", lo: 144, hi: 146, svc: "amator", go: {id: "scanner", preset: "2m"}, tip: N("Amatör telsiz 2 metre bandını tara")},
+  {label: N("Deniz"), lo: 156, hi: 162.05, svc: "deniz", go: {id: "scanner", preset: "marine"}, tip: N("Deniz telsiz kanallarını tara")},
+  {label: N("Sonda"), lo: 400, hi: 406, svc: "uydu", go: {id: "radiosonde"}, tip: N("Meteoroloji balonlarını izle")},
+  {label: "70 cm", lo: 430, hi: 440, svc: "amator", go: {id: "radio", params: {freq: 433.5, demod: "fm"}}, tip: N("Amatör telsiz 70 cm")},
+  {label: "PMR", lo: 446, hi: 446.2, svc: "amator", go: {id: "scanner", preset: "pmr"}, tip: N("El telsizi kanallarını tara")},
+  {label: "GSM 900", lo: 925, hi: 960, svc: "mobil", go: {id: "gsm", params: {band: "GSM900"}}, tip: N("Çevredeki baz istasyonlarını listele")},
+  {label: "DCS 1800", lo: 1805, hi: 1880, svc: "mobil", go: {id: "gsm", params: {band: "DCS1800"}}, tip: N("Çevredeki baz istasyonlarını listele")},
 ];
 const PINS = [
-  {label: "ACARS", f: 131.725, svc: "hava", go: {id: "acars"}, tip: "Uçak veri mesajlarını çöz"},
-  {label: "VDL2", f: 136.975, svc: "hava", go: {id: "vdl2"}, tip: "Uçak sayısal veri bağlantısını çöz"},
-  {label: "APRS", f: 144.8, svc: "amator", go: {id: "aprs"}, tip: "Amatör konum paketlerini çöz"},
-  {label: "Çağrı", f: 153.35, svc: "veri", go: {id: "pager"}, tip: "Çağrı cihazı mesajlarını çöz"},
-  {label: "AIS", f: 162.0, svc: "deniz", go: {id: "ais"}, tip: "Gemileri haritada izle"},
-  {label: "433", f: 433.92, svc: "veri", go: {id: "ism", params: {band: "433"}}, tip: "Kablosuz sensörleri çöz"},
-  {label: "868", f: 868.3, svc: "veri", go: {id: "ism", params: {band: "868"}}, tip: "Kablosuz sensörleri çöz"},
-  {label: "ADS-B", f: 1090, svc: "hava", adsb: true, tip: "Uçak takip haritası"},
-  {label: "Hidrojen", f: 1420.4, svc: "analiz", go: {id: "spectrum", params: {start: 1419, end: 1422, bin: 5}}, tip: "Hidrojen çizgisini tara"},
+  {label: "ACARS", f: 131.725, svc: "hava", go: {id: "acars"}, tip: N("Uçak veri mesajlarını çöz")},
+  {label: "VDL2", f: 136.975, svc: "hava", go: {id: "vdl2"}, tip: N("Uçak sayısal veri bağlantısını çöz")},
+  {label: "APRS", f: 144.8, svc: "amator", go: {id: "aprs"}, tip: N("Amatör konum paketlerini çöz")},
+  {label: N("Çağrı"), f: 153.35, svc: "veri", go: {id: "pager"}, tip: N("Çağrı cihazı mesajlarını çöz")},
+  {label: "AIS", f: 162.0, svc: "deniz", go: {id: "ais"}, tip: N("Gemileri haritada izle")},
+  {label: "433", f: 433.92, svc: "veri", go: {id: "ism", params: {band: "433"}}, tip: N("Kablosuz sensörleri çöz")},
+  {label: "868", f: 868.3, svc: "veri", go: {id: "ism", params: {band: "868"}}, tip: N("Kablosuz sensörleri çöz")},
+  {label: "ADS-B", f: 1090, svc: "hava", adsb: true, tip: N("Uçak takip haritası")},
+  {label: N("Hidrojen"), f: 1420.4, svc: "analiz", go: {id: "spectrum", params: {start: 1419, end: 1422, bin: 5}}, tip: N("Hidrojen çizgisini tara")},
 ];
-const DEFAULT_HINT = "Bir banda ya da servise tıkla; boş bir yere tıklarsan radyo o frekansa ayarlanır.";
+const DEFAULT_HINT = N("Bir banda ya da servise tıkla; boş bir yere tıklarsan radyo o frekansa ayarlanır.");
 const guessDemod = f => f >= 87.5 && f <= 108 ? "wbfm" : f >= 108 && f < 137 ? "am" : "fm";
 
 function launch(go) {
   let params = go.params || {};
   if (go.preset) {
-    const it = item(go.id), p = it && it.presets.find(x => x.label === go.preset);
+    const it = item(go.id), p = it && it.presets.find(x => x.key === go.preset);
     if (p) params = p.params;
   }
   start(go.id, params);
@@ -112,7 +125,7 @@ function buildDial() {
   }
   const axis = h("div", {class: "d-axis"});
   for (const [f] of SCALE) axis.append(h("span", {class: "d-tick", style: `left:${fx(f) * 100}%`}),
-    h("span", {class: "d-num", style: `left:${Math.min(98.6, Math.max(1.2, fx(f) * 100))}%`}, f.toLocaleString("tr-TR", {useGrouping: false}) + (f === 24 ? " MHz" : "")));
+    h("span", {class: "d-num", style: `left:${Math.min(98.6, Math.max(1.2, fx(f) * 100))}%`}, num(f) + (f === 24 ? " MHz" : "")));
   for (const f of [118, 130, 137, 146, 156, 162, 430, 440, 446]) axis.append(h("span", {class: "d-tick minor", style: `left:${fx(f) * 100}%`}));
   kids.push(axis);
   for (const p of PINS) {
@@ -133,9 +146,9 @@ function buildDial() {
   dial.addEventListener("mousemove", ev => {
     $("dCursor").style.left = at(ev) * 100 + "%";
     if (ev.target === dial || ev.target.classList.contains("d-axis"))
-      hint.textContent = `${fmtMHz(Math.round(xf(at(ev)) * 40) / 40)} MHz. Tıkla, radyo buraya ayarlansın.`;
+      hint.textContent = t("{f} MHz. Tıkla, radyo buraya ayarlansın.", {f: fmtMHz(Math.round(xf(at(ev)) * 40) / 40)});
   });
-  dial.addEventListener("mouseleave", () => { hint.textContent = DEFAULT_HINT; });
+  dial.addEventListener("mouseleave", () => { hint.textContent = t(DEFAULT_HINT); });
   dial.addEventListener("click", ev => {
     if (ev.target.closest("button")) return;
     const f = Math.round(xf(at(ev)) * 40) / 40;   // 25 kHz adim
@@ -147,10 +160,10 @@ function tunedTo(a) {  // etkin modun kadrandaki yeri: [alt, ust, etiket]
   if (!a || a.kind !== "mode") return null;
   const p = a.params || {};
   if (p.freq != null) return [p.freq, p.freq, fmtMHz(p.freq) + " MHz"];
-  if (p.freqs) return [Math.min(...p.freqs), Math.max(...p.freqs), p.freqs.length + " frekans"];
+  if (p.freqs) return [Math.min(...p.freqs), Math.max(...p.freqs), t("{n} frekans", {n: p.freqs.length})];
   if (p.start != null) return [p.start, p.end, `${num(p.start)}–${num(p.end)} MHz`];
   const fixed = {ais: [161.975, 162.025, "AIS"], gsm: p.band === "DCS1800" ? [1805, 1880, "DCS 1800"] : [925, 960, "GSM 900"],
-    ism: {433: [433.92, 433.92, "433,92 MHz"], 868: [868.3, 868.3, "868,3 MHz"], 315: [315, 315, "315 MHz"], both: [433.92, 868.3, "433 + 868"]}[p.band]};
+    ism: {433: [433.92, 433.92, num(433.92) + " MHz"], 868: [868.3, 868.3, num(868.3) + " MHz"], 315: [315, 315, "315 MHz"], both: [433.92, 868.3, "433 + 868"]}[p.band]};
   return fixed[a.id] || null;
 }
 function placeNeedle(el, span, label) {
@@ -181,11 +194,12 @@ function toast(msg) {
   clearTimeout(toast.timer); toast.timer = setTimeout(() => { t.style.display = "none"; }, 6000);
 }
 async function api(path, body, method) {
-  const opt = body === undefined ? {method: method || "GET"} :
+  const opt = body === undefined ? {method: method || "GET", headers: {}} :
     {method: method || "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(body)};
+  if (chosenLang()) opt.headers["X-Lang"] = chosenLang();
   const res = await fetch(path, opt);
   const data = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error(data.error || "Sunucu hatası " + res.status);
+  if (!res.ok) throw new Error(data.error || t("Sunucu hatası {code}", {code: res.status}));
   return data;
 }
 const act = (path, body, method) => api(path, body, method).then(refresh).catch(e => toast(e.message));
@@ -193,27 +207,27 @@ const start = (id, params) => act("/api/start", {id, params: params || {}});
 const item = id => catalog.find(c => c.id === id);
 const hostUrl = port => location.protocol + "//" + location.hostname + ":" + port + "/";
 const openAdsb = () => state.adsb.state === "running" ? window.open(hostUrl(state.adsb.port), "_blank", "noopener") : act("/api/adsb", {on: true});
-const STATUS = {running: "Çalışıyor", starting: "Başlatılıyor", error: "Hata", finished: "Tamamlandı", stopped: "Kapalı"};
+const STATUS = {running: N("Çalışıyor"), starting: N("Başlatılıyor"), error: N("Hata"), finished: N("Tamamlandı"), stopped: N("Kapalı")};
 
 // --- alicilar ---------------------------------------------------------------
 function renderReceivers() {
   const a = state.active, adsb = state.adsb, out = [];
   for (const d of state.dongles) {
     const forAdsb = d.role === "adsb" || d.role === "ortak" && !a;
-    let lamp = "", what = "Boşta";
-    if (forAdsb && adsb.state !== "stopped") { lamp = adsb.state; what = "ADS-B uçak takip, 1090 MHz"; }
+    let lamp = "", what = t("Boşta");
+    if (forAdsb && adsb.state !== "stopped") { lamp = adsb.state; what = t("ADS-B uçak takip, 1090 MHz"); }
     if (d.role !== "adsb" && a) { lamp = a.status === "finished" ? "running" : a.status; what = (item(a.id) || {name: a.id}).name; }
-    if (d.role === "ortak" && adsb.paused && a) what += " (ADS-B bekliyor)";
+    if (d.role === "ortak" && adsb.paused && a) what = t("{what} (ADS-B bekliyor)", {what});
     const kids = [h("span", {class: "lamp " + lamp}), h("div", {}, h("div", {class: "rx-name"}, d.product), h("div", {class: "rx-what"}, what))];
     if (forAdsb) {
-      if (adsb.state === "running") kids.push(h("a", {class: "btn sm", href: hostUrl(adsb.port), target: "_blank", rel: "noopener"}, "Haritayı aç"));
+      if (adsb.state === "running") kids.push(h("a", {class: "btn sm", href: hostUrl(adsb.port), target: "_blank", rel: "noopener"}, t("Haritayı aç")));
       kids.push(h("button", {class: "btn sm", disabled: !!state.switching, onclick: () => act("/api/adsb", {on: adsb.state === "stopped"})},
-        adsb.state === "stopped" ? "ADS-B'yi başlat" : "ADS-B'yi durdur"));
+        adsb.state === "stopped" ? t("ADS-B'yi başlat") : t("ADS-B'yi durdur")));
     }
-    out.push(h("div", {class: "rx", title: `${d.manufacturer} ${d.product}, seri ${d.serial}`}, kids));
+    out.push(h("div", {class: "rx", title: t("{device}, seri {serial}", {device: d.manufacturer + " " + d.product, serial: d.serial})}, kids));
   }
   if (!state.dongles.length) out.push(h("div", {class: "rx"}, h("span", {class: "lamp error"}),
-    h("div", {}, h("div", {class: "rx-name"}, "Alıcı bulunamadı"), h("div", {class: "rx-what"}, "RTL-SDR'ı USB'ye tak; birkaç saniyede görünür."))));
+    h("div", {}, h("div", {class: "rx-name"}, t("Alıcı bulunamadı")), h("div", {class: "rx-what"}, t("RTL-SDR'ı USB'ye tak; birkaç saniyede görünür.")))));
   $("receivers").replaceChildren(...out);
 }
 
@@ -242,10 +256,10 @@ function renderActive() {
     if (key === cardKey) return;
     cardKey = key;
     box.replaceChildren(h("div", {class: "card idle"},
-      h("div", {class: "now-title"}, state.switching ? state.switching.label + "…" : "Alıcı boşta"),
+      h("div", {class: "now-title"}, state.switching ? state.switching.label + "…" : t("Alıcı boşta")),
       h("p", {}, state.shared
-        ? "Tek alıcı takılı. Bir mod başlattığında ADS-B duraklar, modu durdurduğunda kendiliğinden geri gelir."
-        : "Yukarıdaki kadrandan bir yere tıkla ya da soldaki listeden bir mod seç.")));
+        ? t("Tek alıcı takılı. Bir mod başlattığında ADS-B duraklar, modu durdurduğunda kendiliğinden geri gelir.")
+        : t("Yukarıdaki kadrandan bir yere tıkla ya da soldaki listeden bir mod seç."))));
     return;
   }
   const it = item(a.id) || {name: a.id, schema: [], presets: [], description: ""};
@@ -256,13 +270,13 @@ function renderActive() {
     const big = p.freq != null
       ? h("div", {class: "now-freq"}, fmtMHz(p.freq), h("small", {}, "MHz"))
       : h("div", {class: "now-title"}, tuned ? tuned[2] : it.name);
-    const status = state.switching ? state.switching.label + "…" : STATUS[a.status] || a.status;
+    const status = state.switching ? state.switching.label + "…" : t(STATUS[a.status] || a.status);
     const actions = [];
     if (a.kind === "stack" && a.status === "running")
-      actions.push(h("a", {class: "btn go", href: hostUrl(a.port || state.web_port), target: "_blank", rel: "noopener"}, "Arayüzü aç"));
+      actions.push(h("a", {class: "btn go", href: hostUrl(a.port || state.web_port), target: "_blank", rel: "noopener"}, t("Arayüzü aç")));
     if (it.audio && a.status === "running")
-      actions.push(h("button", {class: "btn rec" + (a.recording ? " on" : ""), onclick: () => act("/api/record", {on: !a.recording})}, a.recording ? "Kaydı bitir" : "Kaydet"));
-    actions.push(h("button", {class: "btn stop", disabled: !!state.switching, onclick: () => act("/api/stop", {})}, "Durdur"));
+      actions.push(h("button", {class: "btn rec" + (a.recording ? " on" : ""), onclick: () => act("/api/record", {on: !a.recording})}, a.recording ? t("Kaydı bitir") : t("Kaydet")));
+    actions.push(h("button", {class: "btn stop", disabled: !!state.switching, onclick: () => act("/api/stop", {})}, t("Durdur")));
     const kids = [h("div", {class: "now"},
       h("div", {class: "now-main", style: svcVar(a.id)},
         h("div", {class: "now-name"}, h("span", {class: "lamp " + (a.status === "finished" ? "running" : a.status)}), p.freq != null || tuned ? it.name : status),
@@ -274,7 +288,7 @@ function renderActive() {
       h("div", {class: "meter"}, h("div", {class: "meter-bar"}, h("i", {id: "lvl"})), h("div", {class: "meter-txt", id: "sq"}, "")),
       p.freq != null && STEP[p.demod || "fm"] ? h("div", {class: "nudge"}, [-1, 1].map(dir => {
         const step = STEP[p.demod || "fm"];
-        return h("button", {class: "btn sm", title: (dir < 0 ? "Aşağı " : "Yukarı ") + num(step * 1000) + " kHz",
+        return h("button", {class: "btn sm", title: dir < 0 ? t("Aşağı {khz} kHz", {khz: num(step * 1000)}) : t("Yukarı {khz} kHz", {khz: num(step * 1000)}),
           onclick: () => start(a.id, Object.assign({}, p, {freq: Math.round((p.freq + dir * step) * 1e5) / 1e5}))}, (dir < 0 ? "− " : "+ ") + num(step * 1000) + " kHz");
       })) : null));
     if (it.schema.length) kids.push(tuneForm(it, p));
@@ -288,7 +302,7 @@ function renderActive() {
       if (want && !location.search.includes("noaudio")) { pl.src = "/stream.mp3?t=" + Date.now(); pl.play().catch(() => {}); } else pl.removeAttribute("src");
     }
     if ($("lvl")) $("lvl").style.width = Math.round(Math.min(1, (a.level || 0) * 1.6) * 100) + "%";
-    if ($("sq")) $("sq").textContent = a.status !== "running" ? "" : a.squelch_open ? "Sinyal var" : "Sessiz, susturucu kapalı";
+    if ($("sq")) $("sq").textContent = a.status !== "running" ? "" : a.squelch_open ? t("Sinyal var") : t("Sessiz, susturucu kapalı");
   }
 }
 
@@ -301,20 +315,20 @@ function tuneForm(it, params) {
       input = h("select", {id, name: s.key}, s.options.map(o => h("option", {value: o.value, selected: String(o.value) === String(value)}, o.label)));
     } else {
       if (Array.isArray(value)) value = value.join(", ");
-      if (value === "auto") value = "otomatik";
+      if (value === "auto") value = t("otomatik");
       input = h("input", {id, name: s.key, value: value == null ? "" : value, autocomplete: "off",
         inputmode: s.type === "freqlist" || s.type === "gain" ? "text" : "decimal"});
     }
     form.append(h("div", {class: s.type === "freqlist" ? "wide" : ""}, h("label", {for: id}, s.label), input));
   }
-  form.append(h("div", {}, h("button", {class: "btn go", type: "submit"}, "Uygula")));
+  form.append(h("div", {}, h("button", {class: "btn go", type: "submit"}, t("Uygula"))));
   form.addEventListener("submit", ev => {
     ev.preventDefault();
     const out = {};
     for (const s of it.schema) {
       const raw = form.elements[s.key].value;
       const opt = s.type === "choice" && s.options.find(o => String(o.value) === raw);
-      out[s.key] = opt ? opt.value : raw;
+      out[s.key] = opt ? opt.value : s.type === "gain" && raw.trim().toLowerCase() === t("otomatik").toLowerCase() ? "auto" : raw;
     }
     start(it.id, out);
   });
@@ -332,23 +346,23 @@ function presetList(it, cur) {
 
 // --- veri gorunumleri -------------------------------------------------------
 const COLS = {
-  ais: [["name", "Ad"], ["mmsi", "MMSI"], ["speed", "Hız (kn)"], ["course", "Rota"], ["destination", "Varış"], ["count", "Mesaj"], ["ts", "Son"]],
-  aprs: [["src", "Çağrı adı"], ["dst", "Hedef"], ["path", "Yol"], ["text", "İçerik"], ["count", "Paket"], ["ts", "Son"]],
-  ism: [["model", "Cihaz"], ["id", "Kimlik"], ["channel", "Kanal"], ["fields", "Veri"], ["level", "RSSI"], ["count", "Adet"], ["ts", "Son"]],
-  gsm: [["arfcn", "ARFCN"], ["freq", "MHz"], ["operator", "Operatör"], ["mcc", "MCC"], ["mnc", "MNC"], ["lac", "LAC"], ["cid", "Hücre"], ["level", "Güç"]],
-  acars: [["ts", "Saat"], ["freq", "MHz"], ["tail", "Tescil"], ["flight", "Uçuş"], ["label", "Etiket"], ["text", "Mesaj"]],
-  vdl2: [["ts", "Saat"], ["freq", "MHz"], ["src", "Kaynak"], ["dst", "Hedef"], ["kind", "Tür"], ["tail", "Tescil"], ["flight", "Uçuş"], ["text", "Mesaj"]],
-  pager: [["ts", "Saat"], ["proto", "Protokol"], ["address", "Adres"], ["kind", "Tür"], ["text", "Mesaj"]],
+  ais: [["name", N("Ad")], ["mmsi", "MMSI"], ["speed", N("Hız (kn)")], ["course", N("Rota")], ["destination", N("Varış")], ["count", N("Mesaj")], ["ts", N("Son")]],
+  aprs: [["src", N("Çağrı adı")], ["dst", N("Hedef")], ["path", N("Yol")], ["text", N("İçerik")], ["count", N("Paket")], ["ts", N("Son")]],
+  ism: [["model", N("Cihaz")], ["id", N("Kimlik")], ["channel", N("Kanal")], ["fields", N("Veri")], ["level", "RSSI"], ["count", N("Adet")], ["ts", N("Son")]],
+  gsm: [["arfcn", "ARFCN"], ["freq", "MHz"], ["operator", N("Operatör")], ["mcc", "MCC"], ["mnc", "MNC"], ["lac", "LAC"], ["cid", N("Hücre")], ["level", N("Güç")]],
+  acars: [["ts", N("Saat")], ["freq", "MHz"], ["tail", N("Tescil")], ["flight", N("Uçuş")], ["label", N("Etiket")], ["text", N("Mesaj")]],
+  vdl2: [["ts", N("Saat")], ["freq", "MHz"], ["src", N("Kaynak")], ["dst", N("Hedef")], ["kind", N("Tür")], ["tail", N("Tescil")], ["flight", N("Uçuş")], ["text", N("Mesaj")]],
+  pager: [["ts", N("Saat")], ["proto", N("Protokol")], ["address", N("Adres")], ["kind", N("Tür")], ["text", N("Mesaj")]],
 };
 const ENTITY = new Set(["ais", "aprs", "ism", "gsm"]);
 const WAITING = {
-  ais: "Henüz gemi yok. AIS dikey polarizasyonlu bir VHF anteni ve denizi gören bir konum ister.",
-  aprs: "Henüz paket yok. APRS trafiği seyrektir; birkaç dakika bekle.",
-  ism: "Henüz cihaz duyulmadı. Sensörler genelde 30–60 saniyede bir yayın yapar.",
-  gsm: "Tarama sürüyor. Bulunan hücreler burada listelenecek.",
-  acars: "Henüz mesaj yok. ACARS için üstünden uçak geçmesi ve hava bandı anteni gerekir.",
-  vdl2: "Henüz mesaj yok. VDL2 için üstünden uçak geçmesi ve hava bandı anteni gerekir.",
-  pager: "Henüz çağrı yok. Frekansın bölgende kullanıldığından emin ol.",
+  ais: N("Henüz gemi yok. AIS dikey polarizasyonlu bir VHF anteni ve denizi gören bir konum ister."),
+  aprs: N("Henüz paket yok. APRS trafiği seyrektir; birkaç dakika bekle."),
+  ism: N("Henüz cihaz duyulmadı. Sensörler genelde 30–60 saniyede bir yayın yapar."),
+  gsm: N("Tarama sürüyor. Bulunan hücreler burada listelenecek."),
+  acars: N("Henüz mesaj yok. ACARS için üstünden uçak geçmesi ve hava bandı anteni gerekir."),
+  vdl2: N("Henüz mesaj yok. VDL2 için üstünden uçak geçmesi ve hava bandı anteni gerekir."),
+  pager: N("Henüz çağrı yok. Frekansın bölgende kullanıldığından emin ol."),
 };
 function cell(key, v) {
   if (v == null || v === "") return "";
@@ -358,9 +372,9 @@ function cell(key, v) {
   return typeof v === "object" ? JSON.stringify(v) : v;
 }
 function tableOf(cols, rows, emptyText) {
-  if (!rows.length) return h("p", {class: "empty"}, emptyText || "Henüz veri yok.");
+  if (!rows.length) return h("p", {class: "empty"}, emptyText || t("Henüz veri yok."));
   return h("div", {class: "scroll"}, h("table", {},
-    h("thead", {}, h("tr", {}, cols.map(c => h("th", {}, c[1])))),
+    h("thead", {}, h("tr", {}, cols.map(c => h("th", {}, t(c[1]))))),
     h("tbody", {}, rows.map(r => h("tr", {}, cols.map(c => h("td", {}, cell(c[0], r[c[0]]))))))));
 }
 
@@ -379,7 +393,7 @@ function setupView() {
   $("view").replaceChildren(h("div", {class: "card", style: "margin-top:14px"}, kids));
   if (it.view === "map" && window.L) {
     map = L.map("map").setView([41.0, 29.0], 9);
-    L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {maxZoom: 18, attribution: "© OpenStreetMap katkıcıları"}).addTo(map);
+    L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {maxZoom: 18, attribution: t("© OpenStreetMap katkıcıları")}).addTo(map);
   }
 }
 
@@ -395,16 +409,16 @@ async function pollData() {
   if (ENTITY.has(a.id)) {
     const ents = (await api("/api/entities")).items.sort((x, y) => y.ts - x.ts);
     const done = events.filter(e => e.done).slice(-1).map(e => h("p", {class: "empty"}, e.text));
-    data.replaceChildren(...done, tableOf(cols, ents, done.length ? "" : WAITING[a.id]));
+    data.replaceChildren(...done, tableOf(cols, ents, done.length ? "" : t(WAITING[a.id])));
     if (map) drawMap(ents);
   } else if (cols) {
-    data.replaceChildren(tableOf(cols, events.slice().reverse(), WAITING[a.id]));
+    data.replaceChildren(tableOf(cols, events.slice().reverse(), t(WAITING[a.id])));
   } else if (it.view !== "spectrum") {
     const rows = events.filter(e => e.text).slice(-60).reverse();
     data.replaceChildren(rows.length ? h("div", {class: "scroll lines"}, rows.map(e => h("div", {}, h("time", {}, fmtTime(e.ts)), e.text)))
-      : h("p", {class: "empty"}, "Henüz çıktı yok."));
+      : h("p", {class: "empty"}, t("Henüz çıktı yok.")));
   } else if (!r.sweep && !$("plot").dataset.drawn) {
-    data.replaceChildren(h("p", {class: "empty"}, "İlk tarama birkaç saniye sürer."));
+    data.replaceChildren(h("p", {class: "empty"}, t("İlk tarama birkaç saniye sürer.")));
   }
 }
 
@@ -459,30 +473,30 @@ function drawSweep(s) {
   for (let y = 0; y < ROW; y++) fc.putImageData(row, 0, y);
 
   $("peaks").replaceChildren(s.peaks && s.peaks.length
-    ? h("dl", {class: "presets"}, h("dt", {}, "En güçlü sinyaller"), h("dd", {}, s.peaks.map(p =>
-      h("button", {class: "btn sm", title: "Radyo alıcıda dinle", onclick: () => start("radio", {freq: p.mhz, demod: guessDemod(p.mhz)})},
+    ? h("dl", {class: "presets"}, h("dt", {}, t("En güçlü sinyaller")), h("dd", {}, s.peaks.map(p =>
+      h("button", {class: "btn sm", title: t("Radyo alıcıda dinle"), onclick: () => start("radio", {freq: p.mhz, demod: guessDemod(p.mhz)})},
         `${fmtMHz(p.mhz)} MHz, +${num(p.above, 1)} dB`))))
-    : h("p", {class: "empty"}, "Gürültünün belirgin üstünde sinyal yok. Kazancı artırmayı ya da anteni kontrol etmeyi dene."));
+    : h("p", {class: "empty"}, t("Gürültünün belirgin üstünde sinyal yok. Kazancı artırmayı ya da anteni kontrol etmeyi dene.")));
 }
 
 // --- alt sekmeler -----------------------------------------------------------
 async function loadPasses() {
   try {
     const r = await api("/api/passes");
-    $("passes").replaceChildren(tableOf([["sat", "Uydu"], ["start", "Başlangıç"], ["dur", "Süre"], ["max_elevation", "En yüksek açı"], ["note", "Ne alınır"], ["go", ""]],
-      r.passes.slice(0, 12).map(p => ({sat: p.sat, start: fmtDate(p.rise), dur: Math.round((p.set - p.rise) / 60) + " dk", max_elevation: p.max_elevation + "°", note: p.note,
-        go: p.sat === "ISS" ? h("button", {class: "btn sm", onclick: () => start("radio", {freq: p.freq, demod: "fm"})}, "145,800 MHz'i dinle") : ""})),
-      "Önümüzdeki 48 saatte 10°'nin üstünde geçiş yok ya da yörünge verisi indirilemedi (internet gerekir)."));
-  } catch (e) { $("passes").replaceChildren(h("p", {class: "empty"}, "Geçişler hesaplanamadı: " + e.message)); }
+    $("passes").replaceChildren(tableOf([["sat", N("Uydu")], ["start", N("Başlangıç")], ["dur", N("Süre")], ["max_elevation", N("En yüksek açı")], ["note", N("Ne alınır")], ["go", ""]],
+      r.passes.slice(0, 12).map(p => ({sat: p.sat, start: fmtDate(p.rise), dur: t("{n} dk", {n: Math.round((p.set - p.rise) / 60)}), max_elevation: p.max_elevation + "°", note: p.note,
+        go: p.sat === "ISS" ? h("button", {class: "btn sm", onclick: () => start("radio", {freq: p.freq, demod: "fm"})}, t("{f} MHz'i dinle", {f: fmtMHz(p.freq)})) : ""})),
+      t("Önümüzdeki 48 saatte 10°'nin üstünde geçiş yok ya da yörünge verisi indirilemedi (internet gerekir).")));
+  } catch (e) { $("passes").replaceChildren(h("p", {class: "empty"}, t("Geçişler hesaplanamadı: {error}", {error: e.message}))); }
 }
 async function loadRecs() {
   try {
     const r = await api("/api/recordings");
-    $("recs").replaceChildren(tableOf([["name", "Dosya"], ["size", "Boyut"], ["when", "Tarih"], ["ops", ""]], r.items.slice(0, 60).map(f => ({
+    $("recs").replaceChildren(tableOf([["name", N("Dosya")], ["size", N("Boyut")], ["when", N("Tarih")], ["ops", ""]], r.items.slice(0, 60).map(f => ({
       name: h("a", {href: "/recordings/" + encodeURIComponent(f.name)}, f.name),
-      size: (f.size / 1e6).toLocaleString("tr-TR", {maximumFractionDigits: 1}) + " MB", when: fmtDate(f.mtime),
-      ops: h("button", {class: "btn sm", onclick: () => confirm(f.name + " silinsin mi?") && api("/api/recordings/" + encodeURIComponent(f.name), {}, "DELETE").then(loadRecs).catch(e => toast(e.message))}, "Sil")})),
-      "Kayıt yok. Bir ses modunda Kaydet'e bas ya da Ham IQ kaydı al."));
+      size: num(f.size / 1e6, 1) + " MB", when: fmtDate(f.mtime),
+      ops: h("button", {class: "btn sm", onclick: () => confirm(t("{name} silinsin mi?", {name: f.name})) && api("/api/recordings/" + encodeURIComponent(f.name), {}, "DELETE").then(loadRecs).catch(e => toast(e.message))}, t("Sil"))})),
+      t("Kayıt yok. Bir ses modunda Kaydet'e bas ya da Ham IQ kaydı al.")));
   } catch (e) { /* sonraki turda yeniden denenir */ }
 }
 for (const tab of document.querySelectorAll(".tabs button")) tab.addEventListener("click", () => {
@@ -499,14 +513,25 @@ async function refresh() {
     renderReceivers(); renderDial(); renderRail(); renderActive(); setupView();
     $("hublog").replaceChildren(state.log.length
       ? h("div", {class: "lines"}, state.log.slice().reverse().map(l => h("div", {}, h("time", {}, fmtTime(l.ts)), l.text)))
-      : h("p", {class: "empty"}, "Henüz olay yok."));
+      : h("p", {class: "empty"}, t("Henüz olay yok.")));
     await pollData();
   } catch (e) {
     $("receivers").replaceChildren(h("div", {class: "rx"}, h("span", {class: "lamp error"}),
-      h("div", {}, h("div", {class: "rx-name"}, "Hub'a ulaşılamıyor"), h("div", {class: "rx-what"}, "Bağlantı geri gelince kendiliğinden düzelir."))));
+      h("div", {}, h("div", {class: "rx-name"}, t("Hub'a ulaşılamıyor")), h("div", {class: "rx-what"}, t("Bağlantı geri gelince kendiliğinden düzelir.")))));
   }
 }
 (async function init() {
+  try {
+    const i = await api("/api/i18n");
+    DICT = i.strings; LANG = i.lang; LANGS = i.languages;
+  } catch (e) { /* sozluk yoksa kaynak dilde devam et */ }
+  document.documentElement.lang = LANG;
+  for (const el of document.querySelectorAll("[data-i18n]")) el.textContent = t(el.dataset.i18n);
+  for (const el of document.querySelectorAll("[data-i18n-label]")) el.setAttribute("aria-label", t(el.dataset.i18nLabel));
+  for (const x of [...BANDS, ...PINS]) { x.label = t(x.label); x.tip = t(x.tip); }
+  const pick = $("lang");
+  pick.replaceChildren(...LANGS.map(l => h("option", {value: l.code, selected: l.code === LANG}, l.name)));
+  pick.addEventListener("change", () => { try { localStorage.setItem("lang", pick.value); } catch (e) { /* gizli sekme */ } location.reload(); });
   try { catalog = (await api("/api/catalog")).items; } catch (e) { toast(e.message); }
   buildDial();
   await refresh();

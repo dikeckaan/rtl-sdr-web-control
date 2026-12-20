@@ -2,6 +2,8 @@
 import re
 import statistics
 
+from i18n import M
+
 # --- multimon-ng (POCSAG / FLEX) -----------------------------------------
 
 _POCSAG = re.compile(
@@ -14,7 +16,7 @@ def parse_multimon(line):
     if m:
         text = (m.group(5) or "").replace("<NUL>", "").replace("<EOT>", "").strip()
         return {"proto": m.group(1), "address": m.group(2), "function": m.group(3),
-                "kind": m.group(4) or "Ton", "text": text}
+                "kind": m.group(4) or M("Ton"), "text": text}
     if line.startswith("FLEX"):
         parts = line.split("|")
         if len(parts) >= 6:

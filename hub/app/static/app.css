@@ -34,6 +34,7 @@ a{color:var(--hava)}
 .top{display:flex;flex-wrap:wrap;align-items:center;gap:10px 24px;padding:14px 24px 10px}
 .brand{font-weight:800;font-stretch:125%;font-size:18px;letter-spacing:-.01em}
 .receivers{display:flex;flex-wrap:wrap;gap:8px;margin-left:auto}
+.lang{font:inherit;font-size:13px;border:1px solid var(--rule);border-radius:var(--r-sm);background:var(--surface);color:var(--ink);padding:6px 8px;max-width:10em}
 .rx{display:flex;align-items:center;gap:10px;background:var(--surface);border:1px solid var(--rule);
   border-radius:var(--r-md);padding:6px 8px 6px 12px}
 .rx-name{font-weight:650;font-size:13.5px;line-height:1.2}

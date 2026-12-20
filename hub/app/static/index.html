@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="tr">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -10,19 +10,20 @@
 <body>
 <header class="top">
   <div class="brand">SDR Hub</div>
-  <div class="receivers" id="receivers" aria-label="Alıcılar"></div>
+  <div class="receivers" id="receivers" data-i18n-label="Alıcılar"></div>
+  <select class="lang" id="lang" data-i18n-label="Dil"></select>
 </header>
 
-<section class="dial-wrap" aria-label="Spektrum haritası">
+<section class="dial-wrap" data-i18n-label="Spektrum haritası">
   <div class="dial-head">
-    <p class="dial-title">Spektrumda nereyi dinlemek istiyorsun?</p>
-    <p class="dial-hint" id="dialHint">Bir banda ya da servise tıkla; boş bir yere tıklarsan radyo o frekansa ayarlanır.</p>
+    <p class="dial-title" data-i18n="Spektrumda nereyi dinlemek istiyorsun?"></p>
+    <p class="dial-hint" id="dialHint" data-i18n="Bir banda ya da servise tıkla; boş bir yere tıklarsan radyo o frekansa ayarlanır."></p>
   </div>
   <div class="dial-scroll"><div class="dial" id="dial"></div></div>
 </section>
 
 <main class="layout">
-  <nav class="rail" id="rail" aria-label="Modlar"></nav>
+  <nav class="rail" id="rail" data-i18n-label="Modlar"></nav>
   <section class="console">
     <div id="active"></div>
     <div id="view"></div>
@@ -31,9 +32,9 @@
 
 <section class="lower">
   <div class="tabs" role="tablist">
-    <button role="tab" data-tab="passes" aria-selected="true">Uydu geçişleri</button>
-    <button role="tab" data-tab="recs" aria-selected="false">Kayıtlar</button>
-    <button role="tab" data-tab="hublog" aria-selected="false">Günlük</button>
+    <button role="tab" data-tab="passes" aria-selected="true" data-i18n="Uydu geçişleri"></button>
+    <button role="tab" data-tab="recs" aria-selected="false" data-i18n="Kayıtlar"></button>
+    <button role="tab" data-tab="hublog" aria-selected="false" data-i18n="Günlük"></button>
   </div>
   <div class="tabpane" id="passes"></div>
   <div class="tabpane" id="recs" hidden></div>

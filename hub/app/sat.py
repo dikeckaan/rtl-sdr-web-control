@@ -9,12 +9,14 @@ import urllib.request
 
 import ephem
 
+from i18n import M
+
 log = logging.getLogger("hub.sat")
 
 SATS = [
-    {"id": 25544, "name": "ISS", "freq": 145.8, "note": "Ses / SSTV 145.800 FM"},
-    {"id": 57166, "name": "Meteor-M2 3", "freq": 137.9, "note": "LRPT goruntu (SatDump)"},
-    {"id": 59051, "name": "Meteor-M2 4", "freq": 137.9, "note": "LRPT goruntu (SatDump)"},
+    {"id": 25544, "name": "ISS", "freq": 145.8, "note": M("Ses / SSTV 145,800 MHz FM")},
+    {"id": 57166, "name": "Meteor-M2 3", "freq": 137.9, "note": M("LRPT görüntü (SatDump)")},
+    {"id": 59051, "name": "Meteor-M2 4", "freq": 137.9, "note": M("LRPT görüntü (SatDump)")},
 ]
 TLE_URL = "https://celestrak.org/NORAD/elements/gp.php?CATNR={}&FORMAT=TLE"
 TLE_MAX_AGE = 12 * 3600

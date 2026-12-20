@@ -7,6 +7,7 @@ import sys
 from flask import Flask, Response, jsonify, request, send_file, send_from_directory
 from waitress import serve
 
+import i18n
 import sat
 from manager import Busy, Hub
 from params import ParamError
@@ -39,12 +40,21 @@ def load_config(env=os.environ):
         "alt": _float(env.get("STATION_ALT"), 50.0),
         "user": env.get("HUB_USER", "admin"),
         "password": env.get("HUB_PASSWORD", ""),
+        "lang": env.get("HUB_LANG", "").strip().lower() or i18n.DEFAULT,
     }
 
 
 def create_app(hub, cfg):
     app = Flask(__name__, static_folder="static", static_url_path="/static")
     app.json.ensure_ascii = False
+
+    def lang():
+        """Istegin dili: arayuzun sectigi (X-Lang), yoksa tarayicinin tercihi."""
+        return i18n.pick(request.headers.get("X-Lang") or request.args.get("lang"),
+                         request.headers.get("Accept-Language"), cfg["lang"])
+
+    def say(value):
+        return i18n.render(value, lang())
 
     @app.before_request
     def guard():
@@ -56,19 +66,19 @@ def create_app(hub, cfg):
                 and hmac.compare_digest(auth.username or "", cfg["user"]) \
                 and hmac.compare_digest(auth.password or "", cfg["password"])
             if not ok:
-                return Response("Giriş gerekli", 401, {"WWW-Authenticate": 'Basic realm="SDR Hub"'})
+                return Response(i18n.text(i18n.M("Giriş gerekli"), lang()), 401, {"WWW-Authenticate": 'Basic realm="SDR Hub"'})
         # Baska sitelerden form ile tetiklenmesin: degistiren istekler JSON olmali.
         if request.method not in ("GET", "HEAD") and not request.is_json:
-            return jsonify(error="JSON bekleniyor"), 415
+            return jsonify(error=say(i18n.M("JSON bekleniyor"))), 415
         return None
 
     @app.errorhandler(ParamError)
     def bad_param(exc):
-        return jsonify(error=str(exc)), 400
+        return jsonify(error=say(i18n.of(exc))), 400
 
     @app.errorhandler(Busy)
     def busy(exc):
-        return jsonify(error=str(exc)), 409
+        return jsonify(error=say(i18n.of(exc))), 409
 
     @app.get("/healthz")
     def healthz():
@@ -78,13 +88,20 @@ def create_app(hub, cfg):
     def index():
         return send_from_directory(app.static_folder, "index.html", max_age=0)
 
+    @app.get("/api/i18n")
+    def strings():
+        code = lang()
+        table = {} if code == i18n.SOURCE else {k: v for k, v in i18n.table(code).items()
+                                                 if not k.startswith("_")}
+        return jsonify(lang=code, languages=i18n.languages(), strings=table)
+
     @app.get("/api/catalog")
     def catalog():
-        return jsonify(items=hub.catalog())
+        return jsonify(items=i18n.catalog(hub.catalog(), lang()))
 
     @app.get("/api/state")
     def state():
-        return jsonify(hub.snapshot())
+        return jsonify(say(hub.snapshot()))
 
     @app.post("/api/start")
     def start():
@@ -108,18 +125,18 @@ def create_app(hub, cfg):
         with hub._ev_lock:
             evs = [e for e in hub.events if e["seq"] > since]
             sweep = hub.sweep if hub.sweep and hub.sweep["seq"] > since else None
-            return jsonify(seq=hub.seq, events=evs[-200:], sweep=sweep)
+            return jsonify(seq=hub.seq, events=say(evs[-200:]), sweep=sweep)
 
     @app.get("/api/entities")
     def entities():
         with hub._ev_lock:
-            return jsonify(items=list(hub.entities.values()))
+            return jsonify(items=say(list(hub.entities.values())))
 
     @app.get("/stream.mp3")
     def stream():
         pipe = hub.mode.pipeline if hub.mode else None
         if not pipe or not pipe.encoder:
-            return jsonify(error="Ses akışı yok"), 404
+            return jsonify(error=say(i18n.M("Ses akışı yok"))), 404
         return Response(pipe.listen(), mimetype="audio/mpeg",
                         headers={"Cache-Control": "no-store", "X-Accel-Buffering": "no"})
 
@@ -143,8 +160,8 @@ def create_app(hub, cfg):
 
     @app.get("/api/passes")
     def passes():
-        return jsonify(sat.passes(cfg["lat"], cfg["lon"], cfg["alt"],
-                                  os.path.join(cfg["data_dir"], "tle.json")))
+        return jsonify(say(sat.passes(cfg["lat"], cfg["lon"], cfg["alt"],
+                                      os.path.join(cfg["data_dir"], "tle.json"))))
 
     return app
 

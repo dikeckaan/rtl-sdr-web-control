@@ -4,6 +4,8 @@ Kullanici girdisi hicbir zaman kabuga gitmez; burada sayiya cevrilip
 sinirlari denetlendikten sonra argv listesine konur.
 """
 
+from i18n import M
+
 FREQ_MIN_MHZ = 24.0
 FREQ_MAX_MHZ = 2200.0
 
@@ -14,20 +16,20 @@ class ParamError(ValueError):
 
 def _num(value, label):
     if isinstance(value, bool):
-        raise ParamError(f"{label}: sayı olmalı")
+        raise ParamError(M("{label}: sayı olmalı", label=label))
     try:
         out = float(str(value).strip().replace(",", "."))
     except (TypeError, ValueError):
-        raise ParamError(f"{label}: sayı olmalı") from None
+        raise ParamError(M("{label}: sayı olmalı", label=label)) from None
     if out != out or out in (float("inf"), float("-inf")):
-        raise ParamError(f"{label}: geçersiz sayı")
+        raise ParamError(M("{label}: geçersiz sayı", label=label))
     return out
 
 
 def _range(value, spec, label):
     lo, hi = spec.get("min"), spec.get("max")
     if lo is not None and value < lo or hi is not None and value > hi:
-        raise ParamError(f"{label}: {lo} ile {hi} arasında olmalı")
+        raise ParamError(M("{label}: {lo} ile {hi} arasında olmalı", label=label, lo=lo, hi=hi))
     return value
 
 
@@ -36,7 +38,7 @@ def _freq(value, spec, label):
     lo = spec.get("min", FREQ_MIN_MHZ)
     hi = spec.get("max", FREQ_MAX_MHZ)
     if not lo <= mhz <= hi:
-        raise ParamError(f"{label}: {lo}-{hi} MHz arasında olmalı")
+        raise ParamError(M("{label}: {lo}-{hi} MHz arasında olmalı", label=label, lo=lo, hi=hi))
     return round(mhz, 6)
 
 
@@ -44,7 +46,7 @@ def clean(schema, params):
     """schema'ya gore temizlenmis parametre sozlugu dondurur."""
     params = params or {}
     if not isinstance(params, dict):
-        raise ParamError("parametreler nesne olmalı")
+        raise ParamError(M("parametreler nesne olmalı"))
     out = {}
     for spec in schema:
         key, kind, label = spec["key"], spec["type"], spec.get("label", spec["key"])
@@ -57,13 +59,13 @@ def clean(schema, params):
             if isinstance(value, str):
                 value = [v for v in value.replace(";", ",").replace(" ", ",").split(",") if v]
             if not isinstance(value, (list, tuple)) or not value:
-                raise ParamError(f"{label}: en az bir frekans gerekli")
+                raise ParamError(M("{label}: en az bir frekans gerekli", label=label))
             if len(value) > spec.get("max_items", 32):
-                raise ParamError(f"{label}: en fazla {spec.get('max_items', 32)} frekans")
+                raise ParamError(M("{label}: en fazla {n} frekans", label=label, n=spec.get("max_items", 32)))
             freqs = [_freq(v, spec, label) for v in value]
             span = spec.get("max_span")
             if span and max(freqs) - min(freqs) > span:
-                raise ParamError(f"{label}: frekanslar {span} MHz içinde olmalı")
+                raise ParamError(M("{label}: frekanslar {span} MHz içinde olmalı", label=label, span=span))
             out[key] = freqs
         elif kind == "int":
             out[key] = int(_range(round(_num(value, label)), spec, label))
@@ -77,12 +79,12 @@ def clean(schema, params):
         elif kind == "choice":
             options = [o["value"] if isinstance(o, dict) else o for o in spec["options"]]
             if value not in options:
-                raise ParamError(f"{label}: geçersiz seçenek")
+                raise ParamError(M("{label}: geçersiz seçenek", label=label))
             out[key] = value
         elif kind == "bool":
             out[key] = value is True or str(value).lower() in ("1", "true", "on")
         else:
-            raise ParamError(f"{label}: bilinmeyen tür {kind}")
+            raise ParamError(M("{label}: bilinmeyen tür {kind}", label=label, kind=kind))
     return out
 
 

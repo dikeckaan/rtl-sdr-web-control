@@ -11,6 +11,7 @@ import re
 import time
 
 import params as P
+from i18n import M
 import parsers
 from proc import AudioPipeline, Proc, line_reader
 
@@ -69,15 +70,16 @@ class Mode:
         if self.finished:
             return True, ""
         if proc is None:
-            return False, "süreç başlatılmadı"
+            return False, M("süreç başlatılmadı")
         if proc.alive():
             # Cozucu ya da kodlayici olduyse mod "calisiyor" gorunmesin.
             pipe = self.pipeline
             for helper in ([*pipe.taps, pipe.encoder] if pipe else []):
                 if helper and not helper.alive():
-                    return False, f"{helper.name} kapandı: {helper.error_text()}"
+                    return False, M("{name} kapandı: {error}", name=helper.name, error=helper.error_text())
             return True, ""
-        return False, proc.error_text() or f"{proc.name} beklenmedik şekilde kapandı (kod {proc.returncode()})"
+        return False, proc.error_text() or M("{name} beklenmedik şekilde kapandı (kod {code})",
+                                              name=proc.name, code=proc.returncode())
 
     def status(self):
         out = {}
@@ -160,7 +162,7 @@ class Radio(Mode):
         {"group": "Amatör", "label": "70 cm simpleks", "params": {"freq": 433.4, "demod": "fm"}},
         {"group": "Uydu", "label": "ISS ses / SSTV", "params": {"freq": 145.8, "demod": "fm"}},
         {"group": "Deniz", "label": "Kanal 16 (acil)", "params": {"freq": 156.8, "demod": "fm"}},
-        {"group": "PMR446", "label": "PMR kanal 1", "params": {"freq": 446.00625, "demod": "fm"}},
+        {"group": "PMR446", "label": "PMR 1", "params": {"freq": 446.00625, "demod": "fm"}},
     ]
 
     def _source(self, idx, p):
@@ -198,13 +200,13 @@ class Scanner(Radio):
         PPM,
     ]
     presets = [
-        {"group": "Hazır listeler", "label": "İstanbul hava bandı",
+        {"key": "airband", "group": "Hazır listeler", "label": "İstanbul hava bandı",
          "params": {"freqs": [121.5, 118.1, 120.9, 119.1], "demod": "am", "squelch": 60}},
-        {"group": "Hazır listeler", "label": "PMR446 (16 kanal)",
+        {"key": "pmr", "group": "Hazır listeler", "label": "PMR446 (16 kanal)",
          "params": {"freqs": PMR, "demod": "fm", "squelch": 50}},
-        {"group": "Hazır listeler", "label": "Amatör 2 m",
+        {"key": "2m", "group": "Hazır listeler", "label": "Amatör 2 m",
          "params": {"freqs": [145.5, 145.2, 145.225, 145.25, 145.275, 145.3], "demod": "fm", "squelch": 50}},
-        {"group": "Hazır listeler", "label": "Deniz VHF",
+        {"key": "marine", "group": "Hazır listeler", "label": "Deniz VHF",
          "params": {"freqs": [156.8, 156.3, 156.65, 156.4, 156.6], "demod": "fm", "squelch": 50}},
     ]
 
@@ -424,10 +426,10 @@ class Spectrum(Mode):
     def clean(self, params):
         p = super().clean(params)
         if p["end"] <= p["start"]:
-            raise P.ParamError("Bitiş frekansı başlangıçtan büyük olmalı")
+            raise P.ParamError(M("Bitiş frekansı başlangıçtan büyük olmalı"))
         bins = (p["end"] - p["start"]) * 1000 / p["bin"]
         if bins > self.MAX_BINS:
-            raise P.ParamError(f"Çok fazla nokta ({int(bins)}); çözünürlüğü büyüt ya da aralığı daralt")
+            raise P.ParamError(M("Çok fazla nokta ({n}); çözünürlüğü büyüt ya da aralığı daralt", n=int(bins)))
         return p
 
     def start(self, idx, params):
@@ -471,7 +473,7 @@ class IqCapture(Mode):
         self.path = os.path.join(self.ctx.rec_dir, name)
         need = params["rate"] * params["seconds"] * 2
         if shutil.disk_usage(self.ctx.rec_dir).free < need + 2_000_000_000:
-            raise RuntimeError("Diskte yeterli boş yer yok; eski kayıtları sil.")
+            raise RuntimeError(M("Diskte yeterli boş yer yok; eski kayıtları sil."))
         argv = ["rtl_sdr", "-d", idx, "-f", P.hz(params["freq"]), "-s", params["rate"],
                 "-n", params["rate"] * params["seconds"]]
         argv += _gain_args("-g", params["gain"])
@@ -479,17 +481,17 @@ class IqCapture(Mode):
             argv += ["-p", params["ppm"]]
         self.finished = False
         self.main = Proc("rtl_sdr", argv + [self.path], stdout=None)
-        self.ctx.emit({"text": f"Kayıt başladı: {name}"})
+        self.ctx.emit({"text": M("Kayıt başladı: {name}", name=name)})
 
     def health(self):
         if self.main and not self.main.alive() and not self.finished:
             ok = self.main.returncode() == 0 and os.path.exists(self.path) \
                 and os.path.getsize(self.path) > 0
             if not ok:
-                return False, self.main.error_text() or "kayıt başarısız"
+                return False, self.main.error_text() or M("kayıt başarısız")
             self.finished = True
-            self.ctx.emit({"text": "Kayıt tamamlandı: {} ({:.1f} MB)".format(
-                os.path.basename(self.path), os.path.getsize(self.path) / 1e6), "done": True})
+            self.ctx.emit({"text": M("Kayıt tamamlandı: {name} ({mb} MB)", name=os.path.basename(self.path),
+                                     mb=round(os.path.getsize(self.path) / 1e6, 1)), "done": True})
         return True, ""
 
 
@@ -528,7 +530,7 @@ class Gsm(Mode):
                 "-p", params["ppm"]]
         self.main = Proc("grgsm_scanner", argv)
         line_reader(self.main, self._line, "grgsm-out")
-        self.ctx.emit({"text": f"{params['band']} taranıyor; birkaç dakika sürebilir."})
+        self.ctx.emit({"text": M("{band} taranıyor; birkaç dakika sürebilir.", band=params["band"])})
 
     def _line(self, line):
         cell = parsers.parse_gsm(line)
@@ -539,9 +541,9 @@ class Gsm(Mode):
     def health(self):
         if self.main and not self.main.alive() and not self.finished:
             if self.main.returncode() != 0 and not self.found:
-                return False, self.main.error_text() or "tarama başarısız"
+                return False, self.main.error_text() or M("tarama başarısız")
             self.finished = True
-            self.ctx.emit({"text": f"Tarama bitti: {self.found} hücre bulundu.", "done": True})
+            self.ctx.emit({"text": M("Tarama bitti: {n} hücre bulundu.", n=self.found), "done": True})
         return True, ""
 
 

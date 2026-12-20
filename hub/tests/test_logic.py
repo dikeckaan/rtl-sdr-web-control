@@ -9,7 +9,11 @@ import unittest
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "app"))
 
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "tools"))
+
 import devices  # noqa: E402
+import i18n  # noqa: E402
+import i18n_keys  # noqa: E402
 import params as P  # noqa: E402
 import parsers  # noqa: E402
 import modes  # noqa: E402
@@ -254,6 +258,40 @@ class PipelineTests(unittest.TestCase):
         finally:
             pipe.stop()
         self.assertFalse(second.alive())
+
+
+class I18nTests(unittest.TestCase):
+    def test_message_is_turkish_text_and_translates_with_arguments(self):
+        msg = i18n.M("{label}: sayı olmalı", label="Frekans (MHz)")
+        self.assertEqual(msg, "Frekans (MHz): sayı olmalı")
+        self.assertEqual(i18n.text(msg, "en"), "Frequency (MHz): must be a number")
+        self.assertEqual(i18n.text(msg, "tr"), "Frekans (MHz): sayı olmalı")
+
+    def test_nested_messages_and_exceptions_stay_translatable(self):
+        err = i18n.of(P.ParamError(i18n.M("Bilinmeyen mod")))
+        note = i18n.M("Hata, {label}: {error}", label=i18n.M("Durduruluyor"), error=err)
+        self.assertEqual(i18n.render({"log": [{"text": note}]}, "en"),
+                         {"log": [{"text": "Error, Stopping: Unknown mode"}]})
+        self.assertEqual(i18n.of(RuntimeError("rtl_fm: usb_open error")), "rtl_fm: usb_open error")
+
+    def test_language_choice(self):
+        self.assertEqual(i18n.pick("tr", "en-US,en;q=0.9"), "tr")
+        self.assertEqual(i18n.pick("", "tr-TR,tr;q=0.9,en;q=0.8"), "tr")
+        self.assertEqual(i18n.pick("xx", "en-GB;q=0.7,tr;q=0.2"), "en")
+        self.assertEqual(i18n.pick("", "tlh"), "en")
+
+    def test_catalog_is_translated_but_keeps_ids_and_preset_keys(self):
+        item = i18n.catalog([modes.Scanner(None).catalog()], "en")[0]
+        self.assertEqual((item["id"], item["name"]), ("scanner", "Frequency scanner"))
+        self.assertEqual([p["key"] for p in item["presets"]], ["airband", "pmr", "2m", "marine"])
+        self.assertEqual(item["presets"][0]["label"], "Istanbul airband")
+
+    def test_every_locale_is_complete(self):
+        keys = i18n_keys.all_keys()
+        locales = i18n_keys.load_locales()
+        self.assertIn("en", locales)
+        problems = [p for code, table in locales.items() for p in i18n_keys.check(code, table, keys)]
+        self.assertEqual(problems, [])
 
 
 if __name__ == "__main__":

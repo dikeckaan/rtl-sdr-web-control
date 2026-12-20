@@ -10,6 +10,8 @@ import subprocess
 import threading
 import time
 
+from i18n import M
+
 log = logging.getLogger("hub.stacks")
 
 STACKS = [
@@ -64,7 +66,7 @@ class Docker:
         try:
             res = subprocess.run(cmd, capture_output=True, text=True, timeout=timeout, env=full_env)
         except subprocess.TimeoutExpired:
-            return False, "zaman aşımı"
+            return False, M("zaman aşımı")
         self._cache = (0.0, {})
         tail = "\n".join((res.stderr or res.stdout).strip().splitlines()[-8:])
         return res.returncode == 0, tail
@@ -105,15 +107,15 @@ class Docker:
             return "stopped", ""
         if main["state"] == "running":
             if main["health"] == "unhealthy":
-                return "error", f"{stack['main']} sağlıksız"
+                return "error", M("{name} sağlıksız", name=stack["main"])
             bad = [n for n, r in zip(stack["containers"], rows) if r and r["state"] != "running"]
             if bad:
-                return "error", ", ".join(bad) + " çalışmıyor"
+                return "error", M("{name} çalışmıyor", name=", ".join(bad))
             return ("starting" if main["health"] == "starting" else "running"), main["status"]
         if main["state"] in ("restarting", "dead"):
             return "error", f"{stack['main']}: {main['status']}"
         if main["state"] == "exited":
-            return "error", f"{stack['main']} kapandı ({main['status']})"
+            return "error", M("{name} kapandı ({status})", name=stack["main"], status=main["status"])
         return "starting", main["status"]
 
     def logs(self, container, lines=6):

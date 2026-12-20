@@ -16,9 +16,11 @@ import threading
 import time
 
 import devices
+import i18n
 import modes
 import prepare
 import stacks
+from i18n import M
 from params import ParamError
 
 log = logging.getLogger("hub")
@@ -88,7 +90,7 @@ class Hub:
                 ent["count"] = count
 
     def note(self, text):
-        log.info(text)
+        log.info("%s", text)
         self.log.append({"ts": round(time.time(), 1), "text": text})
 
     # --- dongle'lar -------------------------------------------------------
@@ -106,7 +108,7 @@ class Hub:
             if idx is not None:
                 return idx
             if time.monotonic() > end:
-                raise RuntimeError(f"Alıcı bulunamadı (seri {serial or '?'}). USB bağlantısını kontrol et.")
+                raise RuntimeError(M("Alıcı bulunamadı (seri {serial}). USB bağlantısını kontrol et.", serial=serial or "?"))
             time.sleep(0.5)
 
     def _name(self, target_id):
@@ -148,7 +150,7 @@ class Hub:
     def _run(self, label, fn):
         """fn'i gecis kilidi altinda arka planda calistirir."""
         if not self.oplock.acquire(blocking=False):
-            raise Busy("Başka bir geçiş sürüyor; bitince yeniden dene.")
+            raise Busy(M("Başka bir geçiş sürüyor; bitince yeniden dene."))
         self.switching = {"label": label, "since": time.time()}
 
         def work():
@@ -156,9 +158,9 @@ class Hub:
                 fn()
             except Exception as exc:  # gecis hatasi durumda gorunsun, hub ayakta kalsin
                 log.exception("gecis hatasi: %s", label)
-                self.note(f"Hata, {label}: {exc}")
+                self.note(M("Hata, {label}: {error}", label=label, error=i18n.of(exc)))
                 if self.active and self.active.get("status") == "starting":
-                    self.active.update(status="error", error=str(exc))
+                    self.active.update(status="error", error=i18n.of(exc))
             finally:
                 self.switching = None
                 self.oplock.release()
@@ -171,19 +173,19 @@ class Hub:
             kind = "mode"
         elif target_id in stacks.BY_ID and stacks.BY_ID[target_id].get("role") != "adsb":
             if not self.docker.available(stacks.BY_ID[target_id]):
-                raise ParamError("Bu servis kurulu değil")
+                raise ParamError(M("Bu servis kurulu değil"))
             params, kind = {}, "stack"
         else:
-            raise ParamError("Bilinmeyen mod")
+            raise ParamError(M("Bilinmeyen mod"))
         # Yalnizca ses modlari kesintisiz yeniden ayarlanir; digerleri temiz baslar.
         if (kind == "mode" and self.active and self.active["id"] == target_id
                 and isinstance(self.mode, modes.Radio) and self.active["status"] == "running"):
-            self._run(f"{self._name(target_id)} ayarlanıyor", lambda: self._retune(params))
+            self._run(M("{name} ayarlanıyor", name=self._name(target_id)), lambda: self._retune(params))
         else:
-            self._run(f"{self._name(target_id)} başlatılıyor", lambda: self._start(kind, target_id, params))
+            self._run(M("{name} başlatılıyor", name=self._name(target_id)), lambda: self._start(kind, target_id, params))
 
     def request_stop(self):
-        self._run("Durduruluyor", lambda: (self._stop_active(), self._resume_adsb(), self._save()))
+        self._run(M("Durduruluyor"), lambda: (self._stop_active(), self._resume_adsb(), self._save()))
 
     def request_adsb(self, on):
         def go():
@@ -196,7 +198,7 @@ class Hub:
             else:
                 self._stop_adsb()
             self._save()
-        self._run("ADS-B " + ("başlatılıyor" if on else "durduruluyor"), go)
+        self._run(M("ADS-B başlatılıyor") if on else M("ADS-B durduruluyor"), go)
 
     def _retune(self, params):
         _, _, mode_serial, _ = self.roles()
@@ -211,9 +213,9 @@ class Hub:
         self._stop_active()
         dongles, adsb_serial, mode_serial, shared = self.roles()
         if not dongles:
-            raise RuntimeError("Takılı RTL-SDR bulunamadı.")
+            raise RuntimeError(M("Takılı RTL-SDR bulunamadı."))
         if shared and self.docker.stack_state(stacks.BY_ID["adsb"])[0] != "stopped":
-            self.note("Tek alıcı: ADS-B duraklatılıyor")
+            self.note(M("Tek alıcı: ADS-B duraklatılıyor"))
             self._stop_adsb()
             self.adsb_paused = True
         self._reset_events()
@@ -239,7 +241,7 @@ class Hub:
             self.mode = None
             raise RuntimeError(err)
         a.update(status="running", error="")
-        self.note(f"{self._name(a['id'])} çalışıyor (alıcı {a['serial']})")
+        self.note(M("{name} çalışıyor (alıcı {serial})", name=self._name(a["id"]), serial=a["serial"]))
 
     def _launch_stack(self, serial):
         a = self.active
@@ -249,17 +251,17 @@ class Hub:
         prepare.run(st, self.cfg, env)
         ok, out = self.docker.compose(st, ["up", "-d", "--remove-orphans"], env)
         if not ok:
-            raise RuntimeError(out or "docker compose başarısız")
+            raise RuntimeError(out or M("docker compose başarısız"))
         end = time.monotonic() + 60
         while time.monotonic() < end:
             state, detail = self.docker.stack_state(st)
             if state == "running":
                 break
             if state == "error":
-                raise RuntimeError(detail + " | " + self.docker.logs(st["main"]))
+                raise RuntimeError(M("{detail} | {logs}", detail=detail, logs=self.docker.logs(st["main"])))
             time.sleep(2)
         a.update(status="running", error="", port=self.cfg["web_port"])
-        self.note(f"{st['name']} çalışıyor (alıcı {serial})")
+        self.note(M("{name} çalışıyor (alıcı {serial})", name=st["name"], serial=serial))
 
     def _stop_active(self):
         if self.mode:
@@ -273,7 +275,7 @@ class Hub:
                     and self.docker.stack_state(st)[0] != "stopped":
                 self.docker.compose(st, ["down"], timeout=120)
         if self.active:
-            self.note(f"{self._name(self.active['id'])} durduruldu")
+            self.note(M("{name} durduruldu", name=self._name(self.active["id"])))
         self.active = None
 
     # --- ADS-B ------------------------------------------------------------
@@ -285,7 +287,7 @@ class Hub:
         st = stacks.BY_ID["adsb"]
         ok, out = self.docker.compose(st, ["up", "-d"], self._adsb_env())
         self.adsb_paused = False
-        self.note("ADS-B çalışıyor" if ok else f"ADS-B başlatılamadı: {out}")
+        self.note(M("ADS-B çalışıyor") if ok else M("ADS-B başlatılamadı: {error}", error=out))
 
     def _stop_adsb(self):
         # "down": durmus konteyner birakma, yoksa "cikti" hatasi gibi gorunur.
@@ -293,7 +295,7 @@ class Hub:
 
     def _resume_adsb(self):
         if self.adsb_paused and self.adsb_wanted:
-            self.note("ADS-B geri açılıyor")
+            self.note(M("ADS-B geri açılıyor"))
             self._start_adsb()
         self.adsb_paused = False
 
@@ -327,7 +329,7 @@ class Hub:
             wanted = self.cfg["mode_serial"]
             if prev and wanted and wanted not in [d["serial"] for d in dongles]:
                 # Modlara ayrilan alici yok: onceki modu ADS-B'nin alicisina tasima.
-                self.note(f"Mod alıcısı (seri {wanted}) takılı değil; önceki mod geri yüklenmedi")
+                self.note(M("Mod alıcısı (seri {serial}) takılı değil; önceki mod geri yüklenmedi", serial=wanted))
                 prev = None
             if prev and (prev["id"] in self.modes or prev["id"] in stacks.BY_ID):
                 try:
@@ -337,14 +339,14 @@ class Hub:
                         params = {}
                     self._start(prev["kind"], prev["id"], params)
                 except (ParamError, RuntimeError) as exc:
-                    self.note(f"Önceki mod geri yüklenemedi: {exc}")
+                    self.note(M("Önceki mod geri yüklenemedi: {error}", error=i18n.of(exc)))
                     self.active = None
             if self.adsb_wanted and not (shared and self.active):
                 self._start_adsb()
             elif shared and self.active:
                 self.adsb_paused = self.adsb_wanted
 
-        self._run("Açılıyor", restore)
+        self._run(M("Açılıyor"), restore)
         threading.Thread(target=self._watchdog, daemon=True, name="watchdog").start()
 
     # --- gozetim ----------------------------------------------------------
@@ -363,8 +365,8 @@ class Hub:
         if a["kind"] == "stack":
             state, detail = self.docker.stack_state(stacks.BY_ID[a["id"]])
             if state in ("error", "stopped") and a["status"] == "running":
-                a.update(status="error", error=detail or "konteyner durdu")
-                self.note(f"{self._name(a['id'])} hatası: {a['error']}")
+                a.update(status="error", error=detail or M("konteyner durdu"))
+                self.note(M("{name} hatası: {error}", name=self._name(a["id"]), error=a["error"]))
             elif state == "running" and a["status"] == "error":
                 a.update(status="running", error="")
             return
@@ -379,13 +381,14 @@ class Hub:
         now = time.time()
         recent = [t for t in self._restarts if now - t < RESTART_WINDOW]
         if len(recent) >= MAX_RESTARTS:
-            a.update(status="error", error=f"Art arda çöktüğü için durduruldu: {err}")
-            self.note(f"{self._name(a['id'])} durduruldu: {err}")
+            a.update(status="error", error=M("Art arda çöktüğü için durduruldu: {error}", error=err))
+            self.note(M("{name} durduruldu: {error}", name=self._name(a["id"]), error=err))
             mode.stop()
             self.mode = None
             return
         self._restarts.append(now)
-        self.note(f"{self._name(a['id'])} çöktü ({err}); yeniden başlatılıyor ({len(recent) + 1}/{MAX_RESTARTS})")
+        self.note(M("{name} çöktü ({error}); yeniden başlatılıyor ({n}/{max})", name=self._name(a["id"]), error=err,
+                    n=len(recent) + 1, max=MAX_RESTARTS))
 
         def again():
             if self.active is not a:
@@ -395,7 +398,7 @@ class Hub:
             a["status"] = "starting"
             self._launch_mode()
         try:
-            self._run(f"{self._name(a['id'])} yeniden başlatılıyor", again)
+            self._run(M("{name} yeniden başlatılıyor", name=self._name(a["id"])), again)
         except Busy:
             pass
 
@@ -403,7 +406,7 @@ class Hub:
     def record(self, on):
         pipe = self.mode.pipeline if self.mode else None
         if not pipe:
-            raise ParamError("Ses kaydı yalnızca ses modlarında yapılır")
+            raise ParamError(M("Ses kaydı yalnızca ses modlarında yapılır"))
         if on:
             a = self.active
             freq = a["params"].get("freq")
@@ -426,8 +429,8 @@ class Hub:
 
     def recording_path(self, name):
         if not name or os.path.basename(name) != name or name.startswith("."):
-            raise ParamError("Geçersiz dosya adı")
+            raise ParamError(M("Geçersiz dosya adı"))
         path = os.path.join(self.rec_dir, name)
         if not os.path.isfile(path):
-            raise ParamError("Dosya yok")
+            raise ParamError(M("Dosya yok"))
         return path
