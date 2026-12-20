@@ -2,5 +2,12 @@
 .claude/
 node_modules/
 /sdr-server
-data/sdr.db
+/data/
 *.log
+__pycache__/
+*.pyc
+*.tmp
+/radiosonde/station.cfg
+/radiosonde/log/
+/satdump/output/
+/openwebrx/runtime/

@@ -3,12 +3,13 @@ services:
     image: jketterl/openwebrx:stable
     container_name: openwebrx
     restart: unless-stopped
-    privileged: true
+    device_cgroup_rules:
+      - "c 189:* rwm"
     ports:
-      - "8090:8073"
-    devices:
-      - /dev/bus/usb:/dev/bus/usb
+      - "${WEB_PORT:-8090}:8073"
     tmpfs:
       - /tmp/openwebrx
     volumes:
-      - /home/kaandikec/sdr/openwebrx/openwebrx:/var/lib/openwebrx
+      - /dev/bus/usb:/dev/bus/usb
+      # runtime/ hub tarafindan openwebrx/settings.json sablonundan uretilir
+      - ./runtime:/var/lib/openwebrx

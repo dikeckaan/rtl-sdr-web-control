@@ -1,0 +1,17 @@
+# Radyosonda (meteoroloji balonu) otomatik alici.
+# station.cfg, hub tarafindan station.cfg.example'dan uretilir.
+services:
+  radiosonde:
+    image: ghcr.io/projecthorus/radiosonde_auto_rx:latest
+    container_name: radiosonde
+    restart: unless-stopped
+    device_cgroup_rules:
+      - "c 189:* rwm"
+    ports:
+      - "${WEB_PORT:-8090}:5000"
+    environment:
+      TZ: "${TZ:-Europe/Istanbul}"
+    volumes:
+      - /dev/bus/usb:/dev/bus/usb
+      - ./station.cfg:/opt/auto_rx/station.cfg:ro
+      - ./log:/opt/auto_rx/log

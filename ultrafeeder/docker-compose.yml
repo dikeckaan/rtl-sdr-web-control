@@ -6,10 +6,12 @@ services:
     device_cgroup_rules:
       - "c 189:* rwm"
     ports:
-      - "8090:80"
+      - "${ADSB_PORT:-8092}:80"
     environment:
       TZ: Europe/Istanbul
       READSB_DEVICE_TYPE: rtlsdr
+      # Seri numarasi (hub verir): ikinci dongle takilinca sira degismesin
+      READSB_RTLSDR_DEVICE: "${ADSB_SDR_SERIAL:-0}"
       READSB_LAT: "${STATION_LAT}"
       READSB_LON: "${STATION_LON}"
       READSB_ALT: "${STATION_ALT}"

@@ -3,14 +3,14 @@ services:
     build: .
     container_name: satdump
     restart: unless-stopped
-    privileged: true
+    device_cgroup_rules:
+      - "c 189:* rwm"
     ports:
-      - "8090:8080"
-    devices:
-      - /dev/bus/usb:/dev/bus/usb
+      - "${WEB_PORT:-8090}:8080"
     volumes:
-      - /home/kaandikec/sdr/satdump/output:/output
-      - /home/kaandikec/sdr/satdump/satdump_cfg.json:/root/.config/satdump/satdump_cfg.json
+      - /dev/bus/usb:/dev/bus/usb
+      - ./output:/output
+      - ./satdump_cfg.json:/root/.config/satdump/satdump_cfg.json
     environment:
       TZ: Europe/Istanbul
     tmpfs:

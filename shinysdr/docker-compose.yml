@@ -3,16 +3,18 @@ services:
     image: jeffersonjhunt/shinysdr:linux-arm64v8-v1.4.0
     container_name: shinysdr
     restart: unless-stopped
-    privileged: true
+    device_cgroup_rules:
+      - "c 189:* rwm"
     ports:
-      - "8090:8100"
+      - "${WEB_PORT:-8090}:8100"
       - "8101:8101"
     env_file:
-      - /home/kaandikec/sdr/.env
-    devices:
-      - /dev/bus/usb:/dev/bus/usb
+      - ../.env
+    environment:
+      SDR_INDEX: "${SDR_INDEX:-0}"
     volumes:
-      - /home/kaandikec/sdr/shinysdr/config:/config
+      - /dev/bus/usb:/dev/bus/usb
+      - ./config:/config
     command: start /config/my-config
     tmpfs:
       - /tmp

@@ -4,13 +4,16 @@
 # be put here, read the manual section on it, available from the running
 # ShinySDR server at: http://localhost:8100/manual/configuration
 
+import os
+
 from shinysdr.devices import AudioDevice
 from shinysdr.plugins.osmosdr import OsmoSDRDevice
 from shinysdr.plugins.simulate import SimulatedDevice
 
 # OsmoSDR generic driver; handles USRP, RTL-SDR, FunCube Dongle, HackRF, etc.
 # To select a specific device, replace '' with 'rtl=0' etc.
-config.devices.add(u'osmo', OsmoSDRDevice(''))
+# Hangi dongle: hub SDR_INDEX ortam degiskeniyle bildirir (yoksa 0).
+config.devices.add(u'osmo', OsmoSDRDevice('rtl=' + os.environ.get('SDR_INDEX', '0')))
 
 # For hardware which uses a sound-card as its ADC or appears as an
 # audio device.

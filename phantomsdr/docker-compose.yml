@@ -3,10 +3,20 @@ services:
     image: simonblandford/phantomsdr:latest
     container_name: phantomsdr
     restart: unless-stopped
-    privileged: true
+    device_cgroup_rules:
+      - "c 189:* rwm"
     ports:
-      - "8090:9002"
-    devices:
-      - /dev/bus/usb:/dev/bus/usb
+      - "${WEB_PORT:-8090}:9002"
     volumes:
-      - /home/kaandikec/sdr/phantomsdr/config.toml:/tmp/config.toml
+      - /dev/bus/usb:/dev/bus/usb
+      - ./config.toml:/tmp/config.toml
+    # Imajin kendi betigi hep 0. dongle'i acar; hub'in sectigi indeksi kullan.
+    command:
+      - /bin/bash
+      - -c
+      - >-
+        cd /opt/PhantomSDR &&
+        sps=$$(grep -Po '(?<=^sps=)[0-9]+' /tmp/config.toml | head -n1) &&
+        freq=$$(grep -Po '(?<=^frequency=)[0-9]+' /tmp/config.toml | head -n1) &&
+        /usr/bin/rtl_sdr -d ${SDR_INDEX:-0} -f $$freq -s $$sps - |
+        ./build/spectrumserver --config /tmp/config.toml

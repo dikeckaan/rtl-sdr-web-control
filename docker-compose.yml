@@ -1,0 +1,28 @@
+# SDR Hub: portal ve tum yerel SDR modlari.
+#   cp .env.example .env   (SDR_DIR'i bu klasorun tam yolu yap)
+#   docker compose up -d --build
+# Diger uygulamalari (ADS-B, OpenWebRX, ...) hub kendi baslatir.
+services:
+  hub:
+    build:
+      context: .
+      dockerfile: hub/Dockerfile
+    image: sdr-hub:latest
+    container_name: sdr-hub
+    restart: unless-stopped
+    ports:
+      - "${HUB_PORT:-8091}:8091"
+    env_file:
+      - .env
+    environment:
+      TZ: "${TZ:-Europe/Istanbul}"
+    volumes:
+      # Hub, diger compose dosyalarini host ile ayni yoldan gormeli ki
+      # goreli baglama yollari Docker tarafinda dogru cozulsun.
+      - "${SDR_DIR:?SDR_DIR .env icinde bu klasorun tam yolu olmali}:${SDR_DIR}"
+      - /var/run/docker.sock:/var/run/docker.sock
+      - /dev/bus/usb:/dev/bus/usb
+    device_cgroup_rules:
+      - "c 189:* rwm"
+    tmpfs:
+      - /tmp
