@@ -10,8 +10,11 @@ services:
     volumes:
       - /dev/bus/usb:/dev/bus/usb
       - ./output:/output
-      - ./satdump_cfg.json:/root/.config/satdump/satdump_cfg.json
     environment:
-      TZ: Europe/Istanbul
+      TZ: "${TZ:-Europe/Istanbul}"
+      # Hub secilen dongle'in seri numarasini verir.
+      SDR_SERIAL: "${SDR_SERIAL:-}"
+      SATDUMP_PIPELINE: "${SATDUMP_PIPELINE:-meteor_m2-x_lrpt}"
+      SATDUMP_FREQ: "${SATDUMP_FREQ:-137.9e6}"
     tmpfs:
       - /tmp

@@ -11,8 +11,9 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     libsqlite3-dev libjemalloc-dev \
     && rm -rf /var/lib/apt/lists/*
 
-# Build SatDump from source (headless server mode)
-RUN git clone --depth 1 https://github.com/SatDump/SatDump.git /tmp/satdump && \
+# Surum sabit: ana dal 2.0 alfa oldu ve komut satiri tamamen degisti.
+ARG SATDUMP_REF=1.2.2
+RUN git clone --depth 1 --branch ${SATDUMP_REF} https://github.com/SatDump/SatDump.git /tmp/satdump && \
     cd /tmp/satdump && mkdir build && cd build && \
     cmake .. \
         -DCMAKE_BUILD_TYPE=Release \
@@ -26,4 +27,5 @@ RUN git clone --depth 1 https://github.com/SatDump/SatDump.git /tmp/satdump && \
 RUN mkdir -p /output /root/.config/satdump
 
 EXPOSE 8080
-CMD ["satdump", "server", "--port", "8080", "--bind", "0.0.0.0", "--output_folder", "/output"]
+COPY start.sh /usr/local/bin/start-satdump.sh
+CMD ["/usr/local/bin/start-satdump.sh"]

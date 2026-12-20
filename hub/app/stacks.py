@@ -30,7 +30,8 @@ STACKS = [
      "description": "GNU Radio tabanlı web alıcı."},
     {"id": "satdump", "name": "SatDump", "category": "Uydu", "dir": "satdump",
      "containers": ["satdump"], "main": "satdump",
-     "description": "Meteor-M ve diğer hava uydularından görüntü indirir."},
+     "description": ("Meteor-M LRPT yayınını canlı çözer (137,9 MHz). Görüntüler "
+                     "satdump/output klasörüne yazılır; açılan sayfa çözücü durumunu verir.")},
     {"id": "radiosonde", "name": "Radyosonda takip", "category": "Takip et", "dir": "radiosonde",
      "containers": ["radiosonde"], "main": "radiosonde", "prepare": "radiosonde",
      "description": "Meteoroloji balonlarını kendiliğinden bulur ve izler (400–406 MHz)."},
